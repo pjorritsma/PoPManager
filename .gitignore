@@ -1,0 +1,11 @@
+node_modules/
+dist/
+# Own data and screenshots, and the first version. These don't belong in the public repository.
+private/
+samples/
+legacy/
+popmanager-*.json
+popmanager-*.png
+CLAUDE.local.md
+.claude/settings.local.json
+.playwright-mcp/

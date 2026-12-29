@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PoP Manager</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Helper for the Player-Owned Port in RuneScape 3, for Alt1 Toolkit and the browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://alt1api; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="./icon.png">
+<link rel="stylesheet" href="./style.css?v=__HASH__">
+</head><body>
+<div class="app">
+<!-- What the app is doing, and the buttons -->
+<header class="header">
+  <div id="statusBox" class="panel" role="status"><span id="statusDot"></span><span id="statusText" data-nl="Laden...">Loading...</span></div>
+  <button id="z-read" class="icon-button" data-nl-label="Het spel nu lezen" title="Read the game now" aria-label="Read the game now"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 6.300 3.100L21 4.500V12h-7.500l2.700-2.800A5 5 0 1 0 16.600 14h3.100A8 8 0 1 1 12 4z"/></svg></button>
+  <button id="z-choose" class="icon-button" data-nl-label="Een screenshot kiezen. Plakken met Ctrl+V kan ook" title="Choose a screenshot. You can also paste with Ctrl+V" aria-label="Choose a screenshot. You can also paste with Ctrl+V"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8.500 4h7l1.500 2.500h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.500a1 1 0 0 1 1-1h4zM12 8.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm0 2.200a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600z"/></svg></button>
+  <input type="file" id="z-file" accept="image/*" hidden>
+  <a href="#help" class="icon-button" data-nl-label="Uitleg en tips" title="Help and tips" aria-label="Help and tips"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.600"/><path d="M8 9.500h6V19h2.500v2.500h-9V19H10v-7H8z"/></svg></a>
+  <a href="#settings" class="icon-button" data-nl-label="Instellingen en gegevens" title="Settings and data" aria-label="Settings and data"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 2h4l.6 2.900 2 .85 2.500-1.600 2.800 2.800-1.600 2.500.85 2L24 12v0l-2.850 2.550-.85 2 1.600 2.500-2.800 2.800-2.500-1.600-2 .85L14 24h-4l-.6-2.900-2-.85-2.500 1.600-2.800-2.800 1.600-2.500-.85-2L0 12l2.850-2.550.85-2-1.600-2.500 2.800-2.800 2.500 1.600 2-.85zM12 8.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400z"/></svg></a>
+</header>
+<nav id="nav" class="panel" data-nl-label="Onderdelen" aria-label="Sections"></nav>
+<p id="state" class="warn" role="status" hidden></p>
+<div id="limit"></div>
+<!-- What was read from the screen and still has to be checked -->
+<div id="readings" aria-live="polite"><div id="z-p"></div><div id="z-v"></div><div id="z-r"></div><div id="z-d"></div></div>
+
+<main>
+<section id="port">
+  <div id="fleet"></div>
+  <div class="panel section"><div class="row"><button class="button" id="auto" data-nl="Kies de beste">Pick the best</button><select id="pr" data-nl-label="Voorrang voor" aria-label="Priority" title="Priority"><option value="goods">Trade goods</option><option value="chimes">Chimes</option></select><button id="clear" data-nl="Wissen">Clear</button></div><p class="muted small" id="auto-note"></p></div>
+  <a class="panel section" id="next" href="#buying"></a>
+  <details class="panel section" data-open="today" open><summary><span data-nl="Vandaag">Today</span><span class="muted" id="day-n"></span></summary><ul class="tasks" id="day"></ul>
+    <form class="row" id="fd"><input id="fd-t" maxlength="100" required data-nl-label="Eigen dagtaak" placeholder="Your own daily task" aria-label="Your own daily task"><button data-nl="Toevoegen">Add</button></form></details>
+  <details class="panel section" data-open="week" open><summary><span data-nl="Deze week">This week</span><span class="muted" id="week-n"></span></summary><ul class="tasks" id="week"></ul></details>
+  <details class="panel section" data-open="log"><summary><span data-nl="Logboek">Log</span><span class="muted" id="log-n"></span></summary><p class="muted small" id="lstat"></p><div id="lt"></div></details>
+</section>
+
+<section id="voyages" hidden>
+  <div class="panel section"><h2 data-nl="Waar ga je voor?">What are you after?</h2><select id="target" aria-label="Trade good"></select><div id="target-note"></div></div>
+  <details class="panel section" data-open="calc"><summary><span data-nl="Haal ik deze voyage?">Can I do this voyage?</span></summary>
+    <div class="grid3"><label>Morale<input id="c-m" type="number" min="0"></label><label>Combat<input id="c-c" type="number" min="0"></label><label>Seafaring<input id="c-s" type="number" min="0"></label></div>
+    <label class="setting" data-nl="Merchant mee">Bring a Merchant<input id="c-mer" type="checkbox"></label>
+    <div id="calc" aria-live="polite"></div>
+    <details><summary><span data-nl="Bewaren als eigen voyage">Save as your own voyage</span></summary><form id="own"><label data-nl="Naam">Name<input id="o-n" maxlength="60" required></label><div class="row"><label data-nl="Beloning">Reward<select id="o-r"></select></label><label data-nl="Aantal">Amount<input id="o-a" type="number" min="0"></label><button data-nl="Bewaren">Save</button></div></form></details></details>
+  <div class="panel section"><div class="head"><h2 data-nl="Alle voyages">All voyages</h2><select id="v-f" data-nl-label="Toon" aria-label="Show"><option value="all" data-nl="Alles">All</option><option value="have" data-nl="Wat ik vandaag heb">What I have today</option><option value="goods">Trade goods</option><option value="chimes" data-nl="Chimes en azure">Chimes and azure</option></select></div>
+    <p class="muted small" data-nl="Vink aan wat je vandaag kunt kiezen. De balk is je kans, met je hele crew. Klik op een naam om hem op een schip te zetten.">Tick what you can choose today. The bar is your chance with your whole crew. Click a name to put it on a ship.</p><div id="vt"></div><button id="v-clear" data-nl="Vinkjes wissen">Clear ticks</button></div>
+</section>
+
+<section id="crew" hidden>
+  <div class="panel section"><div class="ros" id="ros"></div><p class="muted small" id="rosn"></p><div id="det"></div></div>
+  <div class="panel section"><div class="head"><h2 data-nl="Crew die je wilt">Crew you want</h2><button id="kags-crew" data-nl-label="6 morale, 6 combat, 6 seafaring, 4 Merchants en 3 Exiles" title="6 morale, 6 combat, 6 seafaring, 4 Merchants and 3 Exiles" data-nl="Eindcrew van Kags">Kags' final crew</button></div><div id="goal"></div><div id="captain-goal"></div></div>
+  <details class="panel section" data-open="ship"><summary><span data-nl="Schip en gebouwen">Ship and buildings</span></summary>
+    <div id="parts"></div><hr><div id="pcts"></div></details>
+</section>
+
+<section id="stock" hidden>
+  <div class="panel section"><h2>Port resources</h2><div class="res" id="sr"></div></div>
+  <div class="panel section"><h2>Trade goods</h2><div class="res" id="sg"></div><p class="muted small" data-nl="Typ een nieuw aantal, of +8 en -500 om bij en af te tellen.">Type a new amount, or +8 and -500 to add and subtract.</p></div>
+  <div class="panel section" id="trader"><h2>The Trader</h2><div class="row"><label data-nl="Hij biedt">He offers<select id="t-good"></select></label><label data-nl="Hij vraagt">He wants<select id="t-res"></select></label></div><div id="trade" aria-live="polite"></div></div>
+  <div class="panel section"><h2 data-nl="Wat je trade goods waard zijn">What your trade goods are worth</h2><p id="worth"></p><div id="goods"></div>
+    <details><summary><span data-nl="Prijzen en recepten">Prices and recipes</span></summary><p class="muted small" data-nl="Prijzen van de RuneScape Wiki op 24 december 2026. Zet uit wat je niet kunt maken.">Prices from the RuneScape Wiki on 24 December 2026. Turn off what you cannot make.</p><div id="pt"></div></details></div>
+</section>
+
+<section id="buying" hidden>
+  <div class="panel section"><div class="head"><h2>Upgrades</h2><select id="reg" data-nl-label="Je verste regio" aria-label="Your furthest region"></select></div><p class="muted small" data-nl="In de volgorde van Kags. Een vinkje betekent dat je hem al hebt. Met <b>Gekocht</b> gaan de kosten ook van je voorraad af.">In Kags' order. A tick means you already have it. <b>Bought</b> also takes the cost from your stock.</p><div id="upg"></div></div>
+  <div class="panel section"><h2>Crew</h2><ul class="tasks" id="buy-crew"></ul></div>
+  <div class="panel section"><h2 data-nl="Eigen plannen">Your own plans</h2><p class="muted small" data-nl="Afvinken haalt de kosten van je voorraad af. Uitvinken geeft ze terug.">Ticking a plan takes the cost from your stock. Unticking gives it back.</p><ul class="tasks" id="plan"></ul>
+    <form id="fp"><input id="fp-t" maxlength="100" required data-nl-label="Eigen plan" placeholder="Your own plan" aria-label="Your own plan"><div class="row"><label data-nl="Kosten in">Cost in<select id="fp-r"></select></label><label data-nl="Aantal">Amount<input id="fp-a" type="number" min="0"></label><button data-nl="Toevoegen">Add</button></div></form></div>
+</section>
+
+<section id="help" class="page" hidden>
+  <div class="panel section"><h2 data-nl="Zo werkt het">How it works</h2><ul>
+    <li data-nl="Klik op <b>lezen</b> terwijl in het spel Resources of de Crew Roster open staat. Zonder Alt1 kies of plak je een screenshot.">Click <b>read</b> while Resources or the Crew Roster is open in the game. Without Alt1, choose or paste a screenshot.</li>
+    <li data-nl="Vink bij <b>Voyages</b> aan wat je vandaag kunt kiezen en klik bij <b>Haven</b> op <b>Kies de beste</b>.">Under <b>Voyages</b>, tick what you can choose today. Then click <b>Pick the best</b> under <b>Port</b>.</li>
+    <li data-nl="Klik op <b>Uitvaren</b> als je het schip in het spel wegstuurt. Haal het daarna hier binnen, dan klopt je voorraad.">Click <b>Set sail</b> when you send the ship in the game. Collect it here afterwards, so your stock stays right.</li>
+    <li data-nl="De app kijkt alleen. Hij klikt en typt niet in het spel. Je gegevens blijven op dit apparaat.">The app only looks. It does not click or type in the game. Your data stays on this device.</li></ul></div>
+  <div class="panel section"><h2>Tips</h2><ul>
+    <li data-nl="Haal je schepen één voor één binnen. Per dag krijg je hooguit één nieuw random event.">Collect your ships one at a time. You get at most one new random event per day.</li>
+    <li data-nl="Wil je een bepaalde adventurer? Controleer schepen met andere adventurers pas na de reset.">Want a certain adventurer? Check ships with other adventurers after the reset.</li>
+    <li data-nl="Is je trade good-voyage van The Shield weg, richt je gewone voyages dan op The Loop en daarna op The Pincers.">Once your trade good voyage from The Shield is out, focus your normal voyages on The Loop and then on The Pincers.</li>
+    <li data-nl="Vraag op donderdag pas om de Barmaid's Tip als je voyage rerolls op zijn. Je krijgt dan een extra voyage.">On Thursday, ask for the Barmaid's Tip only after your voyage rerolls are used up. You then get an extra voyage.</li>
+    <li data-nl="Gebruik Advance Time als er vier lange voyages weg zijn. Je drie beurten per week vervallen op woensdag.">Use Advance Time when four long voyages are out. Your three uses per week expire on Wednesday.</li>
+    <li data-nl="Een Merchant geeft bij trade goods altijd minstens één extra.">A Merchant always gives at least one extra trade good.</li>
+    <li data-nl="Koop geen golems en geen crew die alleen snelheid geeft.">Do not buy golems or crew that only add speed.</li>
+    <li data-nl="Met de Totem of Navigation duren voyages 15% korter.">With the Totem of Navigation, voyages take 15% less time.</li></ul></div>
+  <div class="panel section"><h2 data-nl="De kans">The chance</h2><p data-nl="De laagste stat telt. Het Command Centre telt daar 3, 6 of 10 procentpunt bij op. Zie je in het spel een andere kans, dan heeft het spel gelijk.">The lowest stat counts. The Command Centre adds 3, 6 or 10 percentage points. If the game shows a different chance, trust the game.</p></div>
+  <footer class="made"><span data-nl="Gemaakt door <b>PJ0tter</b>">Made by <b>PJ0tter</b></span> · <a href="https://ko-fi.com/pjotter" target="_blank" rel="noopener" data-nl="Trakteer me op een koffie">Buy me a coffee</a> ☕<br><span data-nl="Vragen of ideeën? Stuur een DM naar <b>.pjotter</b> op Discord">Questions or feedback? Send a DM to <b>.pjotter</b> on Discord</span><br><a href="https://github.com/pjorritsma/PoPManager" target="_blank" rel="noopener" data-nl="Meer informatie op GitHub">More information on GitHub</a></footer>
+  <footer><span data-nl="Volgorde, eindcrew en tips naar ">Order, final crew and tips based on </span><a href="https://runescape.wiki/w/User:Kags" target="_blank" rel="noopener" data-nl="de Ports-gids van Kags">Kags' Ports guide</a><br><span data-nl="Eisen, kosten en prijzen van de ">Requirements, costs and prices from the </span><a href="https://runescape.wiki/w/Player-owned_port" target="_blank" rel="noopener">RuneScape Wiki</a><br><a href="https://runescape.wiki/w/Calculator:Meg" target="_blank" rel="noopener" data-nl="Antwoorden voor Meg">Answers for Meg</a><br>PoP Manager <span id="version"></span> <span data-nl="hoort niet bij Jagex">is not affiliated with Jagex</span></footer>
+</section>
+
+<section id="settings" class="page" hidden>
+  <div class="panel section"><h2>Language / Taal</h2><select id="language" aria-label="Language / Taal"><option value="nl">Nederlands</option><option value="en">English</option></select></div>
+  <div class="panel section" id="z-auto-block"><h2 data-nl="Lezen">Reading</h2><label class="setting" data-nl-label="Kijkt één keer per seconde naar het spel" title="Looks at the game once per second" data-nl="Automatisch lezen">Automatic reading<input id="z-auto" type="checkbox"></label></div>
+  <div class="panel section" id="n-block" hidden><h2 data-nl="Meldingen">Notifications</h2><label class="setting" data-nl-label="Als een schip terug is, en in het uur voor de reset bij meer dan 185.000 chimes" title="When a ship is back, and in the hour before the reset if you have more than 185,000 chimes" data-nl="Schip terug en te veel chimes">Ship back and too many chimes<input id="n-on" type="checkbox"></label><button id="n-test" data-nl="Proefmelding tonen">Show a test notification</button></div>
+  <div class="panel section"><h2 data-nl="Gegevens">Data</h2><p data-nl="Alt1 en je browser bewaren je gegevens apart. Sla ze hier op en laad ze op de andere plek.">Alt1 and your browser keep separate data. Save it here and load it in the other place.</p>
+    <div class="row"><button class="button" id="g-save" data-nl="Opslaan">Save</button><button id="g-load" data-nl="Laden">Load</button><input type="file" id="g-file" accept=".json,application/json" hidden></div>
+    <details><summary><span data-nl="Overzetten als tekst">Transfer as text</span></summary><p class="muted small" data-nl="Voor als een bestand niet werkt.">For when a file does not work.</p><textarea id="g-text" spellcheck="false" autocomplete="off" data-nl-label="Gegevens als tekst" aria-label="Data as text"></textarea><div class="row"><button id="g-copy" data-nl="Kopiëren">Copy</button><button id="g-paste" data-nl="Laden uit deze tekst">Load from this text</button></div></details>
+    <div id="g-ask" role="alert" hidden></div></div>
+  <div class="panel section" id="alt1-block"><h2>Alt1</h2><div id="alt1-info"></div></div>
+</section>
+</main>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="./main.js?v=__HASH__"></script>
+</body></html>
